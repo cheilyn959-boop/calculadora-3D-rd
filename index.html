@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora 3D — PrintPrice RD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --bg2: #141414;
+    --bg3: #1a1a1a;
+    --bg4: #212121;
+    --border: #2a2a2a;
+    --border2: #333;
+    --accent: #f0a500;
+    --accent2: #ff6b2b;
+    --text: #f0ede8;
+    --text2: #888;
+    --text3: #555;
+    --green: #3ddc84;
+    --mono: 'IBM Plex Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND GRID */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(240,165,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240,165,0,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .logo-area { display: flex; flex-direction: column; gap: 4px; }
+
+  .logo {
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .logo span { color: var(--accent); }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* RATE WIDGET */
+  .rate-widget {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .rate-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 8px 14px;
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: blink 1.8s ease-in-out infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .rate-label { font-size: 11px; color: var(--text2); letter-spacing: 0.08em; }
+  .rate-value { font-size: 18px; font-weight: 500; color: var(--accent); }
+  .rate-unit { font-size: 10px; color: var(--text3); }
+
+  .rate-actions { display: flex; gap: 10px; align-items: center; }
+
+  .rate-status { font-size: 11px; color: var(--text3); }
+
+  .btn-refresh {
+    background: none;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-refresh:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* MAIN GRID */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    margin-top: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 700px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* CARD */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    animation: fadeIn 0.3s ease both;
+  }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card:nth-child(3) { animation-delay: 0.15s; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-num {
+    width: 22px; height: 22px;
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .card-title {
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* FIELDS */
+  .field-grid { display: grid; gap: 14px; }
+  .field-grid.cols2 { grid-template-columns: 1fr 1fr; }
+  .field-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  @media (max-width: 480px) {
+    .field-grid.cols2, .field-grid.cols3 { grid-template-columns: 1fr; }
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  .field-label {
+    font-size: 11px;
+    color: var(--text2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .input-wrap { position: relative; }
+
+  .input-wrap input, .input-wrap select {
+    width: 100%;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 9px 12px;
+    transition: border-color 0.15s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .input-wrap input:focus, .input-wrap select:focus {
+    border-color: var(--accent);
+    background: #1e1c15;
+  }
+
+  .input-wrap .suffix {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: var(--text3);
+    pointer-events: none;
+  }
+
+  .input-wrap input[data-has-suffix] { padding-right: 44px; }
+
+  select option { background: var(--bg4); }
+
+  /* TIME MODE TOGGLE */
+  .time-mode-row {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .time-mode-row button {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 8px 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+    border-right: 1px solid var(--border2);
+    text-align: center;
+  }
+
+  .time-mode-row button:last-child { border-right: none; }
+
+  .time-mode-row button.on {
+    background: rgba(240,165,0,0.12);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .time-mode-row button:not(.on):hover { color: var(--text); }
+
+  .time-section { display: none; }
+  .time-section.active { display: block; }
+
+  .time-note {
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  .time-result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  .time-result-label { color: var(--text2); }
+  .time-result-val { color: var(--accent); font-weight: 500; font-size: 15px; }
+
+  /* CURRENCY TOGGLE */
+  .cur-toggle {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    overflow: hidden;
+    width: fit-content;
+    margin-top: 4px;
+  }
+
+  .cur-toggle button {
+    background: none;
+    border: none;
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .cur-toggle button.on {
+    background: var(--accent);
+    color: #000;
+    font-weight: 500;
+  }
+
+  .cur-toggle button:not(.on):hover { color: var(--text); }
+
+  /* EXTRAS */
+  .extras-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .extra-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 32px;
+    gap: 8px;
+    align-items: center;
+    animation: fadeIn 0.2s ease both;
+  }
+
+  .extra-row input[type=text] {
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .extra-row input[type=text]:focus { border-color: var(--accent); }
+
+  .extra-row input[type=number] {
+    width: 100%;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 8px 30px 8px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .extra-row input[type=number]:focus { border-color: var(--accent); }
+
+  .extra-num-wrap { position: relative; }
+  .extra-num-wrap .suffix { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--text3); pointer-events: none; }
+
+  .btn-del {
+    width: 32px; height: 32px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .btn-del:hover { border-color: #e24b4a; color: #e24b4a; background: rgba(226,75,74,0.08); }
+
+  .btn-add {
+    margin-top: 10px;
+    background: none;
+    border: 1px dashed var(--border2);
+    border-radius: 4px;
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+    width: 100%;
+    text-align: left;
+  }
+
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); background: rgba(240,165,0,0.04); }
+
+  /* RESULTS PANEL */
+  .results-panel {
+    position: sticky;
+    top: 20px;
+  }
+
+  .result-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    animation: fadeIn 0.4s ease 0.2s both;
+  }
+
+  .result-card-header {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-title {
+    font-family: var(--display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .result-body { padding: 18px; }
+
+  .breakdown-list { margin-bottom: 16px; }
+
+  .br-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .br-row:last-child { border-bottom: none; }
+  .br-label { color: var(--text2); }
+  .br-val { color: var(--text); font-weight: 500; }
+  .br-row.subtotal .br-label { color: var(--text); font-weight: 500; }
+  .br-row.subtotal .br-val { color: var(--text); }
+
+  .divider { height: 1px; background: var(--border2); margin: 12px 0; }
+
+  .total-block {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+
+  .total-block.featured {
+    border-color: var(--accent);
+    background: rgba(240,165,0,0.05);
+  }
+
+  .total-tag { font-size: 10px; color: var(--text2); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+
+  .total-usd {
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .total-block.featured .total-usd { color: var(--accent); }
+
+  .total-dop {
+    font-size: 14px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  .profit-bar-wrap { margin: 14px 0 6px; }
+  .profit-bar-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .profit-bar-track { height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+  .profit-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; }
+
+  .rate-footer {
+    font-size: 11px;
+    color: var(--text3);
+    text-align: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+
+  /* BTN COPY */
+  .btn-copy {
+    width: 100%;
+    margin-top: 12px;
+    background: var(--accent);
+    border: none;
+    border-radius: 4px;
+    color: #000;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 10px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: opacity 0.15s;
+  }
+
+  .btn-copy:hover { opacity: 0.85; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+    padding-top: 16px;
+    font-size: 11px;
+    color: var(--text3);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--green);
+    color: #000;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 18px;
+    border-radius: 4px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .toast.show { opacity: 1; transform: none; }
+
+  /* SPINNER */
+  .spin { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <div class="logo">Print<span>Price</span> RD</div>
+      <div class="logo-sub">Calculadora de Impresión 3D &nbsp;·&nbsp; República Dominicana</div>
+    </div>
+    <div class="rate-widget">
+      <div class="rate-main">
+        <div class="live-dot" id="liveDot"></div>
+        <span class="rate-label">USD / DOP</span>
+        <span class="rate-value" id="rateVal">—</span>
+        <span class="rate-unit">RD$</span>
+      </div>
+      <div class="rate-actions">
+        <span class="rate-status" id="rateStatus">obteniendo tasa...</span>
+        <button class="btn-refresh" id="btnRefresh" onclick="fetchRate()">↻ Actualizar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT COLUMN: INPUTS -->
+    <div class="left-col">
+
+      <!-- FILAMENTO -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-num">01</div>
+          <div class="card-title">Filamento</div>
+        </div>
+        <div class="field-grid cols2">
+          <div class="field">
+            <label class="field-label">Precio del carrete</label>
+            <div class="input-wrap">
+              <input type="number" id="spoolPrice" value="25" min="0" step="0.01" data-has-suffix oninput="calc()">
+              <span class="suffix" id="spoolSuffix">USD</span>
+            </div>
+            <div class="cur-toggle">
+              <button class="on" id="btnUSD" onclick="setCur('USD')">USD</button>
+              <button id="btnDOP" onclick="setCur('DOP')">DOP</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Peso del carrete</label>
+            <div class="input-wrap">
+              <input type="number" id="spoolWeight" value="1000" min="1" data-has-suffix oninput="calc()">
+              <span class="suffix">g</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Gramos usados (pieza)</label>
+            <div class="input-wrap">
+              <input type="number" id="grams" value="50" min="0.1" step="0.1" data-has-suffix oninput="calc()">
+              <span class="suffix">g</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Tipo de filamento</label>
+            <div class="input-wrap">
+              <select id="filType" onchange="calc()">
+                <option value="pla">PLA</option>
+                <option value="abs">ABS</option>
+                <option value="petg">PETG</option>
+                <option value="tpu">TPU / Flexible</option>
+                <option value="resin">Resina</option>
+                <option value="otro">Otro</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COSTOS ADICIONALES -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-num">02</div>
+          <div class="card-title">Costos Adicionales</div>
+        </div>
+        <div style="margin-bottom:10px; font-size:11px; color:var(--text3);">Todos los valores en USD</div>
+        <div class="extras-list" id="extrasList"></div>
+        <button class="btn-add" onclick="addExtra()">+ Agregar costo</button>
+      </div>
+
+      <!-- TIEMPO DE IMPRESIÓN -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-num">03</div>
+          <div class="card-title">Tiempo de Impresión</div>
+        </div>
+
+        <div class="time-mode-row">
+          <button class="on" id="tm-hrs" onclick="setTimeMode('hrs')">Horas + Minutos</button>
+          <button id="tm-decimal" onclick="setTimeMode('decimal')">Horas decimales</button>
+          <button id="tm-slicer" onclick="setTimeMode('slicer')">Desde slicer (h:mm)</button>
+        </div>
+
+        <!-- MODO: horas + minutos -->
+        <div class="time-section active" id="ts-hrs">
+          <div class="field-grid cols2">
+            <div class="field">
+              <label class="field-label">Horas</label>
+              <div class="input-wrap">
+                <input type="number" id="printHours" value="4" min="0" max="999" data-has-suffix oninput="syncTime('hrs');calc()">
+                <span class="suffix">h</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">Minutos</label>
+              <div class="input-wrap">
+                <input type="number" id="printMinutes" value="30" min="0" max="59" data-has-suffix oninput="syncTime('hrs');calc()">
+                <span class="suffix">min</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODO: decimal -->
+        <div class="time-section" id="ts-decimal">
+          <div class="field">
+            <label class="field-label">Total de horas</label>
+            <div class="input-wrap">
+              <input type="number" id="printDecimal" value="4.5" min="0" step="0.25" data-has-suffix oninput="syncTime('decimal');calc()">
+              <span class="suffix">hrs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODO: slicer texto -->
+        <div class="time-section" id="ts-slicer">
+          <div class="field">
+            <label class="field-label">Tiempo del slicer (ej: 4:30 o 4h30m)</label>
+            <div class="input-wrap">
+              <input type="text" id="printSlicer" value="4:30" placeholder="4:30  ó  4h30m" style="width:100%;background:var(--bg4);border:1px solid var(--border2);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:14px;padding:9px 12px;outline:none;" oninput="syncTime('slicer');calc()">
+            </div>
+          </div>
+        </div>
+
+        <div class="time-result-row" id="timeResultRow">
+          <span class="time-result-label">Tiempo total calculado</span>
+          <span class="time-result-val" id="timeTotalDisplay">4h 30min</span>
+        </div>
+
+        <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+          <div class="field-grid cols2">
+            <div class="field">
+              <label class="field-label">Tarifa por hora</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <div class="input-wrap" style="flex:1">
+                  <input type="number" id="hourlyRate" value="2.50" min="0" step="0.25" data-has-suffix oninput="calc()">
+                  <span class="suffix" id="hourlySuffix">USD</span>
+                </div>
+                <div class="cur-toggle">
+                  <button class="on" id="btnHourlyUSD" onclick="setHourlyCur('USD')">USD</button>
+                  <button id="btnHourlyDOP" onclick="setHourlyCur('DOP')">DOP</button>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">Incluir en costo</label>
+              <div class="input-wrap">
+                <select id="timeInclude" onchange="calc()">
+                  <option value="yes">Sí, agregar al total</option>
+                  <option value="no">No (solo referencia)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="time-note" id="timeCostNote">Costo por tiempo: $0.00 · RD$ —</div>
+        </div>
+      </div>
+
+      <!-- CONFIGURACIÓN -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-num">04</div>
+          <div class="card-title">Configuración de Precio</div>
+        </div>
+        <div class="field-grid cols3">
+          <div class="field">
+            <label class="field-label">Ganancia</label>
+            <div class="input-wrap">
+              <input type="number" id="profit" value="40" min="0" max="9999" data-has-suffix oninput="calc()">
+              <span class="suffix">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">ITBIS</label>
+            <div class="input-wrap">
+              <input type="number" id="itbis" value="18" min="0" max="100" data-has-suffix oninput="calc()">
+              <span class="suffix">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Aplicar ITBIS a</label>
+            <div class="input-wrap">
+              <select id="itbisOn" onchange="calc()">
+                <option value="all">Todo</option>
+                <option value="filament">Solo filamento</option>
+                <option value="none">No aplicar</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- RIGHT: RESULTS -->
+    <div class="results-panel">
+      <div class="result-card">
+        <div class="result-card-header">
+          <span class="result-title">Resumen de costos</span>
+          <span style="font-size:11px;color:var(--text3)" id="filLabel">PLA</span>
+        </div>
+        <div class="result-body">
+
+          <div class="breakdown-list" id="breakdown">
+            <div class="br-row"><span class="br-label">—</span><span class="br-val">—</span></div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="total-block">
+            <div class="total-tag">Costo base</div>
+            <div class="total-usd" id="baseCostUSD">$0.00</div>
+            <div class="total-dop" id="baseCostDOP">RD$ —</div>
+          </div>
+
+          <div class="total-block featured">
+            <div class="total-tag">Precio final al cliente</div>
+            <div class="total-usd" id="finalUSD">$0.00</div>
+            <div class="total-dop" id="finalDOP">RD$ —</div>
+          </div>
+
+          <div class="profit-bar-wrap">
+            <div class="profit-bar-label">
+              <span>Margen de ganancia</span>
+              <span id="marginPct">0%</span>
+            </div>
+            <div class="profit-bar-track">
+              <div class="profit-bar-fill" id="profitBar" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="rate-footer" id="rateFooter">Tasa: 1 USD = RD$ —</div>
+
+          <button class="btn-copy" onclick="copyResult()">Copiar cotización →</button>
+
+        </div>
+      </div>
+    </div><!-- /right -->
+
+  </div><!-- /main-grid -->
+
+  <footer>
+    <span>PrintPrice RD · Calculadora de Impresión 3D</span>
+    <span id="footerTime">—</span>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast">¡Cotización copiada!</div>
+
+<script>
+  let usdToDop = 60;
+  let spoolCur = 'USD';
+  let hourlyCur = 'USD';
+  let rateLoaded = false;
+  let totalPrintHrs = 4.5;
+
+  const defaults = [
+    { name: 'Mano de obra', val: 2 },
+    { name: 'Electricidad', val: 0.50 },
+    { name: 'Arte / Diseño', val: 0 },
+    { name: 'Software / Licencias', val: 0 },
+  ];
+
+  async function fetchRate() {
+    const btn = document.getElementById('btnRefresh');
+    const status = document.getElementById('rateStatus');
+    const valEl = document.getElementById('rateVal');
+    const dot = document.getElementById('liveDot');
+
+    btn.innerHTML = '<span class="spin">↻</span> Cargando';
+    btn.disabled = true;
+    status.textContent = 'consultando...';
+    dot.style.background = '#f0a500';
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 60,
+          messages: [{
+            role: 'user',
+            content: 'What is the current USD to Dominican Peso (DOP) exchange rate today? Reply ONLY with a single decimal number, nothing else. Example: 61.50'
+          }]
+        })
+      });
+      const data = await res.json();
+      const txt = data.content?.[0]?.text?.trim().replace(/[^0-9.]/g, '');
+      const rate = parseFloat(txt);
+      if (!isNaN(rate) && rate > 40 && rate < 250) {
+        usdToDop = rate;
+        valEl.textContent = rate.toFixed(2);
+        status.textContent = 'actualizado · ' + new Date().toLocaleTimeString('es-DO', {hour:'2-digit',minute:'2-digit'});
+        dot.style.background = '#3ddc84';
+        rateLoaded = true;
+      } else {
+        throw new Error('invalid rate');
+      }
+    } catch {
+      valEl.textContent = usdToDop.toFixed(2);
+      status.textContent = 'estimado (sin conexión)';
+      dot.style.background = '#888';
+    }
+
+    btn.innerHTML = '↻ Actualizar';
+    btn.disabled = false;
+    calc();
+    updateFooterTime();
+  }
+
+  function setCur(c) {
+    spoolCur = c;
+    document.getElementById('spoolSuffix').textContent = c;
+    document.getElementById('btnUSD').className = c === 'USD' ? 'on' : '';
+    document.getElementById('btnDOP').className = c === 'DOP' ? 'on' : '';
+    calc();
+  }
+
+  function setHourlyCur(c) {
+    hourlyCur = c;
+    document.getElementById('hourlySuffix').textContent = c;
+    document.getElementById('btnHourlyUSD').className = c === 'USD' ? 'on' : '';
+    document.getElementById('btnHourlyDOP').className = c === 'DOP' ? 'on' : '';
+    calc();
+  }
+
+  // ── TIME MODE ──
+  let timeMode = 'hrs';
+
+  function setTimeMode(mode) {
+    timeMode = mode;
+    ['hrs','decimal','slicer'].forEach(m => {
+      document.getElementById('ts-' + m).classList.toggle('active', m === mode);
+      document.getElementById('tm-' + m).classList.toggle('on', m === mode);
+    });
+    syncTime(mode);
+    calc();
+  }
+
+  function syncTime(from) {
+    if (from === 'hrs') {
+      const h = parseInt(document.getElementById('printHours').value) || 0;
+      const m = parseInt(document.getElementById('printMinutes').value) || 0;
+      totalPrintHrs = h + m / 60;
+    } else if (from === 'decimal') {
+      totalPrintHrs = parseFloat(document.getElementById('printDecimal').value) || 0;
+    } else if (from === 'slicer') {
+      totalPrintHrs = parseSlicerTime(document.getElementById('printSlicer').value);
+    }
+    const h = Math.floor(totalPrintHrs);
+    const m = Math.round((totalPrintHrs - h) * 60);
+    document.getElementById('timeTotalDisplay').textContent = h + 'h ' + String(m).padStart(2,'0') + 'min';
+  }
+
+  function parseSlicerTime(str) {
+    str = str.trim().toLowerCase();
+    // formats: "4:30", "4h30m", "4h 30m", "4.5", "04:30:00"
+    let m;
+    if ((m = str.match(/^(\d+):(\d{2})(?::\d{2})?$/))) {
+      return parseInt(m[1]) + parseInt(m[2]) / 60;
+    }
+    if ((m = str.match(/(\d+)h\s*(\d+)m/))) {
+      return parseInt(m[1]) + parseInt(m[2]) / 60;
+    }
+    if ((m = str.match(/(\d+)h/))) {
+      return parseInt(m[1]);
+    }
+    const n = parseFloat(str);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function addExtra(name = '', val = 0) {
+    const list = document.getElementById('extrasList');
+    const div = document.createElement('div');
+    div.className = 'extra-row';
+    div.innerHTML = `
+      <input type="text" placeholder="Descripción del costo" value="${name}" oninput="calc()">
+      <div class="extra-num-wrap">
+        <input type="number" value="${val}" min="0" step="0.01" oninput="calc()">
+        <span class="suffix">USD</span>
+      </div>
+      <button class="btn-del" onclick="this.parentElement.remove();calc()" title="Eliminar">×</button>
+    `;
+    list.appendChild(div);
+  }
+
+  function getExtras() {
+    return [...document.querySelectorAll('#extrasList .extra-row')].map(r => ({
+      name: r.querySelector('input[type=text]').value || 'Costo extra',
+      val: parseFloat(r.querySelector('input[type=number]').value) || 0
+    }));
+  }
+
+  function fmtUSD(n) { return '$' + n.toFixed(2); }
+  function fmtDOP(n) { return 'RD$ ' + (n * usdToDop).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function calc() {
+    const spoolRaw = parseFloat(document.getElementById('spoolPrice').value) || 0;
+    const spoolUSD = spoolCur === 'DOP' ? spoolRaw / usdToDop : spoolRaw;
+    const spoolW = parseFloat(document.getElementById('spoolWeight').value) || 1000;
+    const grams = parseFloat(document.getElementById('grams').value) || 0;
+    const profitPct = parseFloat(document.getElementById('profit').value) || 0;
+    const itbisPct = parseFloat(document.getElementById('itbis').value) || 0;
+    const itbisOn = document.getElementById('itbisOn').value;
+    const filType = document.getElementById('filType');
+    document.getElementById('filLabel').textContent = filType.options[filType.selectedIndex].text;
+
+    // TIME COST
+    const hourlyRaw = parseFloat(document.getElementById('hourlyRate').value) || 0;
+    const hourlyUSD = hourlyCur === 'DOP' ? hourlyRaw / usdToDop : hourlyRaw;
+    const timeCostUSD = totalPrintHrs * hourlyUSD;
+    const includeTime = document.getElementById('timeInclude').value === 'yes';
+
+    const h = Math.floor(totalPrintHrs);
+    const mn = Math.round((totalPrintHrs - h) * 60);
+    document.getElementById('timeCostNote').textContent =
+      `${h}h ${String(mn).padStart(2,'0')}min × ${fmtUSD(hourlyUSD)}/h = ${fmtUSD(timeCostUSD)} · ${fmtDOP(timeCostUSD)}${!includeTime ? ' (solo referencia)' : ''}`;
+
+    const ppg = spoolUSD / spoolW;
+    const filCost = ppg * grams;
+    const extras = getExtras();
+    const extraTotal = extras.reduce((s, e) => s + e.val, 0);
+    const baseCost = filCost + extraTotal + (includeTime ? timeCostUSD : 0);
+
+    let itbisBase = itbisOn === 'all' ? baseCost : itbisOn === 'filament' ? filCost : 0;
+    const itbisAmt = itbisBase * (itbisPct / 100);
+    const withItbis = baseCost + itbisAmt;
+    const profitAmt = withItbis * (profitPct / 100);
+    const finalPrice = withItbis + profitAmt;
+
+    // BREAKDOWN
+    let html = '';
+    html += `<div class="br-row"><span class="br-label">Filamento (${grams}g × $${ppg.toFixed(4)}/g)</span><span class="br-val">${fmtUSD(filCost)}</span></div>`;
+    extras.forEach(e => {
+      if (e.val > 0 || e.name.trim()) {
+        html += `<div class="br-row"><span class="br-label">${e.name}</span><span class="br-val">${fmtUSD(e.val)}</span></div>`;
+      }
+    });
+    if (timeCostUSD > 0) {
+      html += `<div class="br-row"><span class="br-label">Tiempo (${h}h ${String(mn).padStart(2,'0')}min)${!includeTime ? ' ⁽ʳᵉᶠ⁾' : ''}</span><span class="br-val" style="color:${includeTime?'var(--text)':'var(--text3)'}">${fmtUSD(timeCostUSD)}</span></div>`;
+    }
+    html += `<div class="br-row subtotal"><span class="br-label">Subtotal</span><span class="br-val">${fmtUSD(baseCost)}</span></div>`;
+    if (itbisAmt > 0) {
+      html += `<div class="br-row"><span class="br-label">ITBIS ${itbisPct}% (${itbisOn === 'filament' ? 'filamento' : 'todo'})</span><span class="br-val">${fmtUSD(itbisAmt)}</span></div>`;
+    }
+    html += `<div class="br-row"><span class="br-label">Ganancia ${profitPct}%</span><span class="br-val">${fmtUSD(profitAmt)}</span></div>`;
+    document.getElementById('breakdown').innerHTML = html;
+
+    document.getElementById('baseCostUSD').textContent = fmtUSD(baseCost);
+    document.getElementById('baseCostDOP').textContent = fmtDOP(baseCost);
+    document.getElementById('finalUSD').textContent = fmtUSD(finalPrice);
+    document.getElementById('finalDOP').textContent = fmtDOP(finalPrice);
+
+    const marginRatio = finalPrice > 0 ? Math.min((profitAmt / finalPrice) * 100, 100) : 0;
+    document.getElementById('marginPct').textContent = marginRatio.toFixed(1) + '%';
+    document.getElementById('profitBar').style.width = marginRatio + '%';
+
+    document.getElementById('rateFooter').textContent = `Tasa: 1 USD = RD$ ${usdToDop.toFixed(2)}`;
+  }
+
+  function copyResult() {
+    const filType = document.getElementById('filType');
+    const fil = filType.options[filType.selectedIndex].text;
+    const grams = document.getElementById('grams').value;
+    const finalUSD = document.getElementById('finalUSD').textContent;
+    const finalDOP = document.getElementById('finalDOP').textContent;
+    const baseCostUSD = document.getElementById('baseCostUSD').textContent;
+    const itbis = document.getElementById('itbis').value;
+    const profit = document.getElementById('profit').value;
+    const extras = getExtras().filter(e => e.val > 0).map(e => `  · ${e.name}: $${e.val.toFixed(2)}`).join('\n');
+    const h = Math.floor(totalPrintHrs);
+    const mn = Math.round((totalPrintHrs - h) * 60);
+    const hourlyRaw = parseFloat(document.getElementById('hourlyRate').value) || 0;
+    const hourlyUSD = hourlyCur === 'DOP' ? hourlyRaw / usdToDop : hourlyRaw;
+    const timeCostUSD = totalPrintHrs * hourlyUSD;
+
+    const now = new Date().toLocaleDateString('es-DO', { year: 'numeric', month: 'long', day: 'numeric' });
+    const text = `COTIZACIÓN — PrintPrice RD
+Fecha: ${now}
+Tasa USD/DOP: ${usdToDop.toFixed(2)}
+---
+Material: ${fil} · ${grams}g
+Tiempo de impresión: ${h}h ${String(mn).padStart(2,'0')}min @ $${hourlyUSD.toFixed(2)}/h = $${timeCostUSD.toFixed(2)}
+Costo base: ${baseCostUSD}
+${extras ? 'Extras:\n' + extras + '\n' : ''}ITBIS: ${itbis}%
+Ganancia: ${profit}%
+---
+PRECIO FINAL: ${finalUSD}
+             ${finalDOP}`;
+
+    navigator.clipboard.writeText(text).then(() => {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    });
+  }
+
+  function updateFooterTime() {
+    document.getElementById('footerTime').textContent =
+      'Última actualización: ' + new Date().toLocaleString('es-DO');
+  }
+
+  // INIT
+  defaults.forEach(d => addExtra(d.name, d.val));
+  syncTime('hrs');
+  fetchRate();
+  setInterval(fetchRate, 15 * 60 * 1000);
+</script>
+</body>
+</html>
